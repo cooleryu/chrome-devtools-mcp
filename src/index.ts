@@ -199,19 +199,22 @@ export async function createMcpServer(
           logger(`${tool.name} request: ${JSON.stringify(params, null, '  ')}`);
           const context = await getContext();
           logger(`${tool.name} context: resolved`);
-          await context.detectOpenDevToolsWindows();
+          const page =
+            serverArgs.experimentalPageIdRouting &&
+              params.pageId &&
+              !serverArgs.slim
+              ? context.getPageById(params.pageId)
+              : context.getSelectedMcpPage();
+          // If there is a dialog open, we will skip devtools detection
+          if (!page.getDialog()) {
+            await context.detectOpenDevToolsWindows();
+          }
           const response = serverArgs.slim
             ? new SlimMcpResponse(serverArgs)
             : new McpResponse(serverArgs);
 
           response.setRedactNetworkHeaders(serverArgs.redactNetworkHeaders);
           if ('pageScoped' in tool && tool.pageScoped) {
-            const page =
-              serverArgs.experimentalPageIdRouting &&
-              params.pageId &&
-              !serverArgs.slim
-                ? context.getPageById(params.pageId)
-                : context.getSelectedMcpPage();
             response.setPage(page);
             await tool.handler(
               {

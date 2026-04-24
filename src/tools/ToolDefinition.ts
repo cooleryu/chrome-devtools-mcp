@@ -336,6 +336,18 @@ export function definePageTool<
   return {
     ...definition,
     pageScoped: true,
+    handler: async (request, response, context) => {
+      try {
+        await definition.handler(request, response, context);
+      } catch (error) {
+        const dialog = request.page.getDialog();
+        if (dialog) {
+          response.appendResponseLine(`[Blocked] Action triggered a dialog.`);
+          return;
+        }
+        throw error;
+      }
+    },
   } as DefinedPageTool<Schema>;
 }
 
